@@ -1,0 +1,17 @@
+# Donnees brutes : ~5 Go, jamais dans git
+data/raw/
+
+# Sorties de runs : volumineuses, sauf le manifeste qui EST un livrable (section 6)
+data/out/*
+!data/out/.gitkeep
+!data/out/runs.csv
+
+# Event logs Spark (consommes par le History Server)
+data/spark-events/*
+!data/spark-events/.gitkeep
+
+__pycache__/
+*.pyc
+
+# config locale d'outillage
+.claude/

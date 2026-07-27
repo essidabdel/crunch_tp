@@ -1,0 +1,182 @@
+{
+  "id": null,
+  "uid": "crunch-main",
+  "title": "crunch — Spark & Monitoring",
+  "tags": ["crunch", "spark"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "editable": true,
+  "time": { "from": "now-15m", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Workers vivants",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(up{job=\"spark-workers\"})",
+          "legendFormat": "workers up",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Applications en cours (master)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Applications actives + en attente. Noms verifies sur :9090 — le sink PrometheusServlet de Spark 3.5.1 expose metrics_master_apps_Value et metrics_master_waitingApps_Value (les variantes apps_running_Value / apps_waiting_Value n'existent pas).",
+      "fieldConfig": {
+        "defaults": { "unit": "none", "decimals": 0 },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(metrics_master_apps_Value) + sum(metrics_master_waitingApps_Value)",
+          "legendFormat": "applications",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "CPU par conteneur",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "cAdvisor sous Docker Desktop/WSL2 n'expose ni `name` ni `container_label_*` : on extrait via label_replace() les 12 premiers caracteres de l'id cgroup, qui sont exactement le CONTAINER ID court de `docker ps`. Unite percentunit : 1 coeur consomme en continu = 100%.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "label_replace(sum by (id) (rate(container_cpu_usage_seconds_total{id=~\"/docker/[0-9a-f]{64}\"}[1m])), \"container_id\", \"$1\", \"id\", \"/docker/([0-9a-f]{12}).*\")",
+          "legendFormat": "{{container_id}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Mémoire par conteneur",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Meme technique de label_replace() que le panel CPU : la legende affiche le CONTAINER ID court de `docker ps`.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "label_replace(sum by (id) (container_memory_working_set_bytes{id=~\"/docker/[0-9a-f]{64}\"}), \"container_id\", \"$1\", \"id\", \"/docker/([0-9a-f]{12}).*\")",
+          "legendFormat": "{{container_id}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Réseau des workers (shuffle)",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 15 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "ATTENTION — repli assume : contrairement au CPU et a la memoire, cAdvisor n'expose AUCUNE serie container_network_* par conteneur ici (elles n'existent que sur id=\"/\", ventilees par interface). On mesure donc le trafic des bridges docker. Le bridge du reseau crunch-tp_default porte tout le trafic master<->workers, donc le shuffle. Les autres bridges restent a 0. Le nom du bridge (br-<12 hex du network id>) change a chaque docker compose down/up : on ne le code pas en dur, on filtre sur br-.*",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (interface) (rate(container_network_receive_bytes_total{id=\"/\", interface=~\"br-.*\"}[1m]))",
+          "legendFormat": "{{interface}} rx"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (interface) (rate(container_network_transmit_bytes_total{id=\"/\", interface=~\"br-.*\"}[1m]))",
+          "legendFormat": "{{interface}} tx"
+        }
+      ]
+    }
+  ]
+}

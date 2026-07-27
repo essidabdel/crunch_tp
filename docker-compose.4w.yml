@@ -1,0 +1,146 @@
+# ft_crunch - environnement Spark batch (4 workers)
+# Identique a docker-compose.1w.yml au nombre de workers pres (+ config Prometheus).
+# Lancement : docker compose -f docker-compose.4w.yml up -d
+
+services:
+  spark-master:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      LANG: C.UTF-8
+    ports:
+      - "7077:7077"
+      - "8080:8080"    # UI du master
+      - "4040:4040"    # Spark UI de l'application EN COURS (jobs/stages/tasks/DAG)
+    volumes:
+      - ./data:/work/data
+      - ./jobs:/work/jobs
+      - ./correction:/work/correction
+      - ./conf:/opt/spark/conf:ro
+
+  spark-worker-1:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-worker-1
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+             spark://spark-master:7077 --cores 2 --memory 2g
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      LANG: C.UTF-8
+    depends_on:
+      - spark-master
+    volumes:
+      - ./data:/work/data
+      - ./jobs:/work/jobs
+      - ./correction:/work/correction
+      - ./conf:/opt/spark/conf:ro
+
+  spark-worker-2:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-worker-2
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+             spark://spark-master:7077 --cores 2 --memory 2g
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      LANG: C.UTF-8
+    depends_on:
+      - spark-master
+    volumes:
+      - ./data:/work/data
+      - ./jobs:/work/jobs
+      - ./correction:/work/correction
+      - ./conf:/opt/spark/conf:ro
+
+  spark-worker-3:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-worker-3
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+             spark://spark-master:7077 --cores 2 --memory 2g
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      LANG: C.UTF-8
+    depends_on:
+      - spark-master
+    volumes:
+      - ./data:/work/data
+      - ./jobs:/work/jobs
+      - ./correction:/work/correction
+      - ./conf:/opt/spark/conf:ro
+
+  spark-worker-4:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-worker-4
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+             spark://spark-master:7077 --cores 2 --memory 2g
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      LANG: C.UTF-8
+    depends_on:
+      - spark-master
+    volumes:
+      - ./data:/work/data
+      - ./jobs:/work/jobs
+      - ./correction:/work/correction
+      - ./conf:/opt/spark/conf:ro
+
+  spark-history:
+    image: apache/spark:3.5.1
+    container_name: crunch-spark-history
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.history.HistoryServer
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      SPARK_HISTORY_OPTS: "-Dspark.history.fs.logDirectory=file:/work/data/spark-events"
+    ports:
+      - "18080:18080"    # Spark UI des applications TERMINEES
+    volumes:
+      - ./data:/work/data
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: crunch-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.4w.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.console.libraries=/usr/share/prometheus/console_libraries
+      - --web.console.templates=/usr/share/prometheus/consoles
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    ports:
+      - "9090:9090"
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: crunch-cadvisor
+    # privileged + docker.sock : necessaires pour que cAdvisor resolve les NOMS de
+    # conteneurs (label `name`) au lieu du seul `id` (hash brut).
+    # /!\ Sous Docker Desktop Windows/WSL2 la "docker container factory" de cAdvisor
+    # echoue quand meme (teste en v0.49.1 ET v0.52.1) : le label `name` reste absent.
+    # Voir le panel "CPU par conteneur" pour la requete de repli sur `id`.
+    privileged: true
+    command:
+      - --housekeeping_interval=5s
+    ports:
+      - "8085:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: crunch-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
