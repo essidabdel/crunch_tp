@@ -1,0 +1,2 @@
+run_id,ts_utc,job,month,parallelism,duration_s,rows_in,rows_out
+top100_20260727T125909Z,2026-07-27T13:00:33Z,top100,2026-06,2,73.091,4182018,100
