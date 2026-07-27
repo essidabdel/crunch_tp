@@ -2,16 +2,7 @@
 
 Pipeline batch Spark sur les pageviews Wikimedia + observabilite Prometheus/Grafana.
 
-## ⚠️ Job `circadian` : spec absente du sujet
 
-Le PDF passe de **4.3 Job monument** a **4.5 script run_job.py** : la section 4.4 qui
-definirait `circadian` **n'existe pas**. Or la section 4 annonce « trois jobs PySpark »
-et la section 6 liste `circadian` parmi les valeurs de la colonne `job`.
-
-`jobs/circadian.py` implemente donc une **hypothese** : somme des vues fr/fr.m (memes
-filtres que top100) **par heure de la journee (0-23), cumulee sur les 7 jours**.
-Colonnes : `hour`, `total_views`. **A faire confirmer par l'enseignant** avant de
-t'appuyer dessus dans le rapport.
 
 ## Arborescence
 
@@ -133,3 +124,114 @@ correspond aux `container_name` des compose (`crunch-spark-master`,
   retomber en ASCII et casser les chemins de sortie accentues (`Sagrada_Família`).
 - Les jobs mettent le DataFrame nettoye en cache avant `count()` + `write` : sinon
   les `.gz` sont relus a chaque action et `duration_s` ne mesure plus le calcul.
+
+![alt text](image.png)
+
+![alt text](image-1.png)
+
+![alt text](image-2.png)
+
+![alt text](image-3.png)
+
+top 100:
+title,total_views
+Soudan_du_Sud,64055
+André_Santini,46518
+Cookie_(informatique),34747
+Diane_Parry,29067
+XXX,28614
+Maja_Chwalińska,23456
+Ligue_des_champions_de_l'UEFA,23311
+Edgar_Morin,22508
+Karl_Olive,20887
+Luis_Enrique,18328
+Flavio_Cobolli,15580
+Forteresse_de_Beaufort,14452
+Zachary_Svajda,13924
+Paris_Saint-Germain_Football_Club,12918
+Anastasia_Potapova,12912
+Anna_Kalinskaya,11712
+Coupe_du_monde_de_football_2026,10561
+Ousmane_Dembélé,9901
+Marquinhos,9715
+Callum_Turner,9128
+Michel-Ange,8365
+Davide_Ancelotti,8311
+Dua_Lipa,7263
+Élections_consulaires_françaises_de_2026,7256
+João_Fonseca,7051
+Patrick_Bruel,6968
+Désiré_Doué,6790
+Aya_Nakamura,6723
+Marilyn_Monroe,6691
+Nasser_al-Khelaïfi,6628
+The_Big_Lebowski,6567
+Moïse_Kouamé,6563
+YouTube,6547
+Achraf_Hakimi,6521
+Rafael_Nadal,6409
+Sabah_Abouessalam,6316
+Gustavo_Kuerten,6234
+Victor_Wembanyama,6127
+Xenia_Fedorova,6057
+Kylian_Mbappé,5729
+Alexander_Zverev,5669
+Liste_de_sondages_sur_l'élection_présidentielle_française_de_2027,5479
+Khvicha_Kvaratskhelia,5303
+Internationaux_de_France_de_tennis,5217
+Benoît_Magimel,5159
+XNXX,5008
+L'Été_36_(série_télévisée),4950
+Élection_présidentielle_colombienne_de_2026,4938
+Aryna_Sabalenka,4830
+Nastassja_Kinski,4812
+Ligue_des_champions_de_l'UEFA_2025-2026,4763
+France,4700
+Jeff_Bridges,4590
+Ligue_des_champions_de_l'UEFA_2026-2027,4450
+Matthieu_Pigasse,4428
+Éli_Junior_Kroupi,4355
+Arsenal_Football_Club,4335
+Matveï_Safonov,4327
+Michael_Jackson,4243
+Abelardo_de_la_Espriella,4232
+Décès_en_mai_2026,4159
+Cameroun,4008
+Novak_Djokovic,3999
+Sa_Majesté_des_mouches,3834
+Presnel_Kimpembe,3778
+Élection_présidentielle_française_de_2027,3777
+Justine_Henin,3760
+Naomi_Osaka,3701
+Matteo_Berrettini,3677
+Euphoria_(série_télévisée),3667
+Natacha_Polony,3642
+ChatGPT,3615
+Clint_Eastwood,3577
+Bryan_Bergougnoux,3541
+Décès_en_juin_2026,3514
+Coupe_du_monde_de_football,3479
+Ralf_Schumacher,3472
+5G,3435
+Cristiano_Ronaldo,3383
+Étienne_Bousquet-Cassagne,3383
+Issy-les-Moulineaux,3369
+Elina_Svitolina,3343
+João_Neves,3322
+Carlo_Ancelotti,3312
+Google,3198
+Emmanuel_Macron,3176
+"Vitinha_(football,_13-02-2000)",3108
+Seth_Gueko,3099
+Pakistan,3054
+Flavie_Flament,3001
+Spider-Noir,2973
+Roger_Federer,2954
+La_Bataille_de_Gaulle,2937
+Gabriel_Attal,2929
+Lionel_Messi,2915
+Mikel_Arteta,2876
+Fête_des_Mères,2872
+"Dave_Hilton,_Jr.",2831
+Jordan_Bardella,2824
+Eva_Son-Forget,2824

@@ -15,3 +15,6 @@ __pycache__/
 
 # config locale d'outillage
 .claude/
+
+# journaux d'execution des scripts
+scripts/*.log
