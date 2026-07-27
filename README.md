@@ -2,16 +2,6 @@
 
 Pipeline batch Spark sur les pageviews Wikimedia + observabilite Prometheus/Grafana.
 
-## ⚠️ Job `circadian` : spec absente du sujet
-
-Le PDF passe de **4.3 Job monument** a **4.5 script run_job.py** : la section 4.4 qui
-definirait `circadian` **n'existe pas**. Or la section 4 annonce « trois jobs PySpark »
-et la section 6 liste `circadian` parmi les valeurs de la colonne `job`.
-
-`jobs/circadian.py` implemente donc une **hypothese** : somme des vues fr/fr.m (memes
-filtres que top100) **par heure de la journee (0-23), cumulee sur les 7 jours**.
-Colonnes : `hour`, `total_views`. **A faire confirmer par l'enseignant** avant de
-t'appuyer dessus dans le rapport.
 
 ## Arborescence
 
